@@ -4,6 +4,7 @@ All return a NEW list ranked best-first and never mutate the input. All use comp
 stats (SortStats, optional): comparisons ACCUMULATE across calls (pass a fresh one per run);
 runtime_s is overwritten and includes copying the input list, excludes nothing else.
 """
+import random
 from time import perf_counter
 from typing import List
 from ..core.models import ChampionshipEntry
@@ -45,12 +46,15 @@ def merge_sort(entries: List[ChampionshipEntry], stats: SortStats = None):
 
 
 # ---------- Quick Sort: O(n log n) average, O(n^2) worst ----------
-# Pivot: median of first/middle/last element (deterministic; avoids the worst case on sorted/reverse input).
-# Partition: three-way (< pivot | == pivot | > pivot) so duplicate-heavy input does not degrade.
+# Pivot: median of THREE randomly chosen elements of the segment. The "random" numbers come from a generator seeded
+# with a fixed constant at the start of every call, so the result and the comparison count are fully deterministic.
+# (A fixed first/middle/last median-of-three was tried first: Experiment 5 showed it degrades to ~n^1.45 comparisons on
+# sorted and reverse-sorted input, because the three-way partition scrambles the upper part of the segment.)
+# Partition: three-way (< pivot | == pivot | > pivot). With a unique racer id every key is distinct, so the "equal"
+# part only ever holds the pivot, but the scheme stays robust for any comparator.
 # Recurse on the smaller side, loop on the larger: stack depth O(log n).
-def _median_of_three(a, lo, hi, stats):
-    mid = (lo + hi) // 2
-    trio = [a[lo], a[mid], a[hi]]
+def _median_of_three(a, lo, hi, stats, rng):
+    trio = [a[rng.randint(lo, hi)] for _ in range(3)]
     for i in range(1, 3):                              # 3-element insertion sort
         k = i
         while k > 0 and compare(trio[k], trio[k - 1], stats) < 0:
@@ -58,9 +62,9 @@ def _median_of_three(a, lo, hi, stats):
     return trio[1]
 
 
-def _quick(a, lo, hi, stats):
+def _quick(a, lo, hi, stats, rng):
     while lo < hi:
-        pivot = _median_of_three(a, lo, hi, stats)
+        pivot = _median_of_three(a, lo, hi, stats, rng)
         lt, i, gt = lo, lo, hi
         while i <= gt:
             c = compare(a[i], pivot, stats)
@@ -71,15 +75,15 @@ def _quick(a, lo, hi, stats):
             else:
                 i += 1
         if lt - lo < hi - gt:
-            _quick(a, lo, lt - 1, stats); lo = gt + 1
+            _quick(a, lo, lt - 1, stats, rng); lo = gt + 1
         else:
-            _quick(a, gt + 1, hi, stats); hi = lt - 1
+            _quick(a, gt + 1, hi, stats, rng); hi = lt - 1
 
 
 @_timed
 def quick_sort(entries: List[ChampionshipEntry], stats: SortStats = None):
     a = list(entries)
-    _quick(a, 0, len(a) - 1, stats)
+    _quick(a, 0, len(a) - 1, stats, random.Random(20240601))
     return a
 
 

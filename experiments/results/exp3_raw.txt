@@ -1,0 +1,56 @@
+Experiment 3 raw C++ harness output. 5 fixed seeds; 1000 exhaustive 8-item instances per seed; each DP/greedy timing averages 5 calls.
+
+--- seed 1 ---
+m b dpval gval dpstates dp_us greedy_us
+5 20 368 368 105 0.379993 0.140002
+10 50 392 390 510 1.22001 0.260004
+20 100 487 487 2020 4.70001 0.560004
+40 200 1006 994 8040 17.32 1.71999
+80 500 1430 1408 40080 78.9 5.03999
+greedy-worse case b=40 dp=61 greedy=58 items(c,v): (6,20) (17,13) (6,5) (20,21) (12,20) (7,13) (10,2) (20,5)
+greedy-worse case b=40 dp=95 greedy=89 items(c,v): (2,18) (3,9) (9,15) (17,15) (7,17) (9,9) (9,2) (2,21)
+trials 1000 greedy strictly worse 306 dp vs brute mismatches 0
+
+--- seed 2 ---
+m b dpval gval dpstates dp_us greedy_us
+5 20 353 353 105 0.33999 0.140002
+10 50 428 428 510 1.48 0.300006
+20 100 551 544 2020 5.76 0.679993
+40 200 987 987 8040 21.3 1.8
+80 500 1500 1500 40080 131.26 6.86
+greedy-worse case b=40 dp=79 greedy=74 items(c,v): (5,23) (10,7) (20,29) (9,11) (3,6) (18,13) (11,9) (13,27)
+greedy-worse case b=40 dp=56 greedy=46 items(c,v): (13,18) (15,10) (18,25) (12,8) (11,21) (15,17) (17,19) (20,26)
+trials 1000 greedy strictly worse 298 dp vs brute mismatches 0
+
+--- seed 3 ---
+m b dpval gval dpstates dp_us greedy_us
+5 20 255 255 105 0.419995 0.160004
+10 50 614 614 510 1.26 0.220001
+20 100 740 738 2020 4.59999 0.640002
+40 200 1083 1080 8040 19.52 1.52
+80 500 1408 1408 40080 83.26 4.86
+greedy-worse case b=40 dp=111 greedy=103 items(c,v): (16,21) (19,13) (2,26) (13,2) (17,28) (10,29) (9,20) (7,28)
+greedy-worse case b=40 dp=69 greedy=68 items(c,v): (6,6) (14,17) (19,8) (7,13) (9,21) (20,4) (4,12) (15,22)
+trials 1000 greedy strictly worse 290 dp vs brute mismatches 0
+
+--- seed 4 ---
+m b dpval gval dpstates dp_us greedy_us
+5 20 240 240 105 0.479999 0.2
+10 50 539 539 510 1.64 0.300012
+20 100 783 783 2020 6.82 0.560004
+40 200 1116 1108 8040 30.06 1.94
+80 500 1535 1516 40080 79.1 4.78
+greedy-worse case b=40 dp=80 greedy=76 items(c,v): (20,20) (20,4) (15,22) (7,18) (16,5) (7,30) (19,6) (15,28)
+greedy-worse case b=40 dp=111 greedy=104 items(c,v): (14,23) (5,18) (8,16) (16,25) (12,2) (10,30) (10,27) (1,13)
+trials 1000 greedy strictly worse 283 dp vs brute mismatches 0
+
+--- seed 5 ---
+m b dpval gval dpstates dp_us greedy_us
+5 20 226 226 105 0.380011 0.119989
+10 50 374 363 510 1.54 0.340015
+20 100 619 619 2020 5.52 0.599994
+40 200 1038 1030 8040 17.06 1.4
+80 500 1413 1381 40080 76.6 5.22
+greedy-worse case b=40 dp=88 greedy=87 items(c,v): (10,26) (2,8) (4,1) (20,7) (4,16) (12,6) (17,7) (2,30)
+greedy-worse case b=40 dp=61 greedy=52 items(c,v): (11,6) (17,12) (18,20) (17,30) (16,6) (2,3) (9,8) (4,11)
+trials 1000 greedy strictly worse 298 dp vs brute mismatches 0

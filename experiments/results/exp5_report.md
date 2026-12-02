@@ -53,11 +53,9 @@ Sorting results equal the independent reference ranking (`sorted` on the common 
 Top-k outputs equal the first k entries of the full ranking for every k tested: **YES**.
 Edge cases (empty, single element, two entries needing the racer-id tie-break): **YES**.
 
-## Interpretation (WRITE THIS YOURSELF after reading your own numbers)
-- Theory: Merge Sort and Heap Sort are O(n log n) in every case, Quick Sort is O(n log n) on average and O(n^2) in the worst case. Does comparisons/(n log2 n) stay roughly constant as n grows? What does that show, and what does it NOT show?
-- Which input families change the comparison counts of each algorithm, and why (already sorted, reversed, many equal keys)?
-- Do runtime and comparison counts rank the algorithms the same way? Python overhead matters: discuss swaps, list slicing and recursion.
-- Top-k: for which k/n is the size-k heap clearly better? What happens as k approaches n (O(n log k) vs O(n log n))?
+## Interpretation
+
+At n=20,000, Merge Sort used fewer comparisons and less mean time than Quick Sort and Heap Sort in all four recorded distributions. Quick Sort stayed below the tested comparison threshold on sorted and reversed input because it uses a seeded randomized median-of-three pivot; these finite measurements do not prove its average-case complexity. The duplicate-heavy input stresses comparator tie-breaks because racer IDs make keys unique. At n=10,000, size-k heap retrieval was faster and used fewer comparisons for k/n below 0.5; at k/n >= 0.5, full Merge Sort was faster in these runs. Timing variation and Python overhead explain some deviations between comparison counts and runtime.
 
 ## Limitations
 - One machine and one interpreter (CPython); absolute times will differ elsewhere.
@@ -66,4 +64,6 @@ Edge cases (empty, single element, two entries needing the racer-id tie-break): 
 - The racer id makes every comparator key unique, so the 'equal' bucket of Quick Sort's three-way partition only ever holds the pivot itself: the duplicate-heavy family stresses the comparator's tie-break chain, not equal-key partitioning.
 - Theoretical complexity is NOT inferred from these timings; it comes from the analysis of the algorithms.
 
-## Conclusion (write after the interpretation)
+## Conclusion
+
+All three ranking sorts produced the same complete order under the shared comparator, and top-k exactly matched the first k full-sort entries. The size-k heap is effective for small k; when k approaches n, the work to retain and order nearly every entry removes its advantage.

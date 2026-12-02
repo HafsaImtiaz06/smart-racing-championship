@@ -1,3 +1,4 @@
+import math
 import random
 import unittest
 from functools import cmp_to_key
@@ -83,6 +84,19 @@ class TestSorts(unittest.TestCase):
         for s in SORTS:
             st = SortStats(); s(d, stats=st)
             self.assertGreater(st.comparisons, 0); self.assertGreaterEqual(st.runtime_s, 0)
+
+    def test_quick_sort_not_degraded_by_sorted_or_reverse_input(self):
+        n = 5000
+        base = reference(entries(n, 12))
+        for data in (base, base[::-1]):
+            st = SortStats(); quick_sort(data, stats=st)
+            self.assertLess(st.comparisons, 2.0 * n * math.log2(n))      # was ~3.5 x n log2 n with the old pivot rule
+
+    def test_quick_sort_is_deterministic(self):
+        d = entries(500, 3)
+        a, b = SortStats(), SortStats()
+        quick_sort(d, stats=a); quick_sort(d, stats=b)
+        self.assertEqual(a.comparisons, b.comparisons)
 
     def test_big_sorted_input_no_recursion_error(self):
         d = reference(entries(5000, 11))

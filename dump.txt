@@ -1,0 +1,778 @@
+===== README.md ===== 
+# Smart Racing Championship (DAA)
+
+## Setup
+1. Python 3.10+  2. `pip install -r requirements.txt` (pygame-ce; matplotlib only for experiment charts)
+3. Run tests: `python -m unittest discover tests`   4. Run game: `python main.py` (after GUI is integrated)
+
+## Ownership (never edit another person's folder; ask or open a pull request)
+| Folder | Owner |
+|---|---|
+| src/core (constants, models, graph, track_io, results) | FROZEN, change only by agreement of all three |
+| src/routing | Person A |
+| src/planning, src/events, src/generation | Person B |
+| src/ranking, src/game | Person C |
+| src/gui | per-file, see src/gui/README.md |
+| tracks/circuit1.json / circuit2.json / circuit3.json | A / B / C |
+| tests/test_<module>.py, experiments/expN_*.py | the module owner |
+
+## Contract rule
+Each `api.py` holds the agreed function signatures. Implement behind them. If a signature must change, tell the others first.
+===== main.py ===== 
+"""Entry point (Person C owns). Starts pygame and the screen manager once GUI screens exist."""
+if __name__ == "__main__":
+    print("Smart Racing Championship: GUI not integrated yet. Run tests with: python -m unittest discover tests")
+===== requirements.txt ===== 
+pygame-ce>=2.5
+matplotlib>=3.7
+===== tracks\FORMAT.md ===== 
+# Circuit JSON format
+{ "name": "...", "vertices": [ {id, x, y, type, checkpointOrder|null, active} ],
+  "edges": [ {id, from, to, distance, baseTime, fuelCost, difficulty 1-5, status, isShortcut, directed} ],
+  "main_route": [vertex ids]           (optional, Opponent 1 fixed route),
+  "fixed_detour": {"<edge id>": [vertex ids]}   (optional, Opponent 1 detours),
+  "events": [ {type, time, target, duration|null} ]   (optional scripted race events) }
+Rules: distance >= straight-line distance between endpoints (A* admissibility). Vertex 0 = Start. One Finish.
+Circuits: circuit1.json (Person A), circuit2.json (Person B), circuit3.json (Person C). Each: >=10 checkpoints, >=2 shortcuts, a cycle, a dead end.
+
+## Extra keys used by circuit1.json (ignored by core/track_io.py; read them with json.load)
+- "lap_boundary": id of the Finish vertex. A lap counts when the racer crosses it after checkpoints 1..10 in order.
+  Racers start at Start; later laps run Finish -> Start -> checkpoint 1.
+- "main_route": Opponent 1's fixed route for one lap (Start, CP1..CP10, Finish); repeat for later laps.
+- "fixed_detour": {"<edge id>": [vertex ids]} the documented detour that replaces that road when it is blocked.
+- Vertices also carry a "name" (for the GUI). Canvas is about 1040 x 680 units.
+===== src\core\constants.py ===== 
+"""FROZEN SHARED CONSTANTS (Step 0). Change only if all 3 members agree.
+Spec reference: Sections 3.3, 4.2-4.6. Units: distance = map units, time = seconds, fuel = fuel units."""
+
+# ---- Race rules (4.2) ----
+LAPS = 2
+TIME_LIMIT = 900.0            # seconds; racers unfinished at limit get NO points (documented rule)
+RECOVERY_MAX_WAIT = 60.0      # blocked with no route: reroute -> else wait up to this long -> else DNF (same for all racers)
+
+# ---- Fuel and nitro (4.3) ----
+MAX_FUEL = 100.0
+FUEL_SCALE = 10               # DP unit = 0.1 fuel (tenths). Tank = 1000 DP units.
+STATION_MAX_BUY = 40.0
+STATION_STOP_TIME = 5.0       # fixed seconds for any positive purchase
+MAX_NITRO = 3
+START_NITRO = 1
+NITRO_SPEED_FACTOR = 1.5
+NITRO_DURATION = 4.0
+NITRO_FUEL_FACTOR = 2.0
+
+def difficulty_multiplier(difficulty: int) -> float:
+    return 1.0 + 0.1 * (difficulty - 1)
+
+# ---- Opponents (4.4) ----
+HUMAN_ID = 0
+OPPONENT_IDS = (1, 2, 3)
+REFUEL_THRESHOLD = 0.25       # refuel below 25% fuel
+
+# ---- Events (4.5): priority number (lower fires first) and default duration (None = until reversed/cleared) ----
+EVENT_PRIORITY = {"ROAD_BLOCKAGE": 1, "SHORTCUT_TOGGLE": 2, "OIL_SPILL": 3,
+                  "SPEED_RESTRICTION": 4, "STATION_AVAILABILITY": 5, "NITRO_BOOSTER": 6}
+EVENT_DURATION = {"ROAD_BLOCKAGE": None, "SHORTCUT_TOGGLE": None, "OIL_SPILL": 20.0,
+                  "SPEED_RESTRICTION": 15.0, "STATION_AVAILABILITY": 30.0, "NITRO_BOOSTER": 25.0}
+OIL_DIFFICULTY_ADD = 2        # oil spill: effective difficulty = min(5, base + 2), obstacle penalty 1
+OIL_SPEED_FACTOR = 0.8
+SPEED_RESTRICTION_FACTOR = 0.6
+RESTRICTED_TIME_FACTOR = 1.5  # Restricted edge: traversable, time x1.5, obstacle penalty 0.5
+RESTRICTED_OBSTACLE = 0.5
+
+# ---- Scoring (4.6) ----
+POINTS_TABLE = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]   # positions 1..10
+FASTEST_LAP_BONUS = 1         # bonus: best fastest lap among FINISHERS in that race (defined before testing)
+
+# ---- Cost presets (3.3): weights (w_d, w_t, w_f, w_r, w_o), each preset sums to 1.0 ----
+PRESETS = {
+    "Balanced": (0.25, 0.25, 0.25, 0.15, 0.10),
+    "Speed":    (0.15, 0.55, 0.10, 0.10, 0.10),
+    "Economy":  (0.15, 0.15, 0.55, 0.10, 0.05),
+    "Safety":   (0.10, 0.10, 0.10, 0.40, 0.30),
+}
+DEFAULT_PRESET = "Balanced"
+===== src\core\models.py ===== 
+"""FROZEN data model (spec Section 3). Field names follow the spec."""
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Optional
+
+
+class VertexType(str, Enum):
+    START = "Start"; FINISH = "Finish"; CHECKPOINT = "Checkpoint"
+    INTERSECTION = "Intersection"; FUEL_STATION = "FuelStation"
+    NITRO_PICKUP = "NitroPickup"; DEAD_END = "DeadEnd"
+
+
+class EdgeStatus(str, Enum):
+    OPEN = "Open"; BLOCKED = "Blocked"; RESTRICTED = "Restricted"
+
+
+class EventType(str, Enum):
+    ROAD_BLOCKAGE = "ROAD_BLOCKAGE"; SHORTCUT_TOGGLE = "SHORTCUT_TOGGLE"
+    OIL_SPILL = "OIL_SPILL"; SPEED_RESTRICTION = "SPEED_RESTRICTION"
+    STATION_AVAILABILITY = "STATION_AVAILABILITY"; NITRO_BOOSTER = "NITRO_BOOSTER"
+
+
+@dataclass
+class Vertex:
+    id: int
+    x: float
+    y: float
+    type: VertexType
+    checkpointOrder: Optional[int] = None   # 1..10 for mandatory checkpoints, else None
+    active: bool = True                     # for FuelStation / NitroPickup availability
+
+
+@dataclass
+class Edge:
+    id: int
+    from_: int          # JSON key "from"
+    to: int
+    distance: float
+    baseTime: float
+    fuelCost: float
+    difficulty: int = 1              # 1..5
+    status: EdgeStatus = EdgeStatus.OPEN
+    isShortcut: bool = False
+    directed: bool = False
+
+
+@dataclass
+class Effect:
+    """A temporary effect on an edge. Each effect is stored independently with its own id."""
+    effect_id: int
+    kind: str       # "oil" (value = difficulty added) or "speed_cap" (value = speed factor 0..1)
+    value: float
+
+
+@dataclass
+class Racer:
+    id: int
+    name: str
+    isHuman: bool
+    strategyType: str            # "human" | "fixed_route" | "shortcut_first" | "min_distance"
+    currentVertex: int = 0
+    fuel: float = 100.0
+    nitroCharges: int = 1
+    lap: int = 1
+    nextCheckpoint: int = 1
+    totalTime: float = 0.0
+    finished: bool = False
+    dnf: bool = False
+
+
+@dataclass
+class RaceResult:
+    raceId: int
+    racerId: int
+    finishPosition: int
+    finishTime: float
+    fastestLap: float
+    bonusPoints: int = 0
+    pointsAwarded: int = 0
+
+
+@dataclass
+class ChampionshipEntry:
+    racerId: int
+    totalPoints: int = 0
+    wins: int = 0
+    sumOfFinishPositions: int = 0
+    bestFastestLap: float = float("inf")
+
+
+@dataclass
+class Event:
+    eventId: int
+    type: EventType
+    triggerTime: float
+    priority: int
+    insertionSequence: int
+    targetEdgeOrVertex: int
+    duration: Optional[float] = None
+    cancelled: bool = False
+
+    def key(self):
+        """Heap key (spec 4.5): lower fires first."""
+        return (self.triggerTime, self.priority, self.insertionSequence)
+
+
+@dataclass
+class RaceState:
+    """Read-only snapshot passed by the race engine (Person C) to GUI overlays (Person B / C)."""
+    graph: object
+    racers: list = field(default_factory=list)
+    time: float = 0.0
+    event_log: list = field(default_factory=list)   # list[str], newest last
+===== src\core\results.py ===== 
+"""FROZEN result types returned across module boundaries."""
+from dataclasses import dataclass, field
+from typing import List
+
+
+@dataclass
+class PathResult:
+    found: bool
+    vertices: List[int] = field(default_factory=list)   # start..target inclusive
+    edges: List[int] = field(default_factory=list)      # edge ids along the path
+    cost: float = 0.0          # EXACT scalar cost optimized (same one shown to the player)
+    distance: float = 0.0
+    time: float = 0.0
+    fuel: float = 0.0
+    # counters for Experiments 1 and 2 (0 if not applicable)
+    expanded: int = 0          # vertices expanded/visited
+    relaxed: int = 0           # edges examined/relaxed
+    heap_ops: int = 0
+    runtime_s: float = 0.0
+
+
+@dataclass
+class RoutePlan:
+    """Ordered-checkpoint route: legs go current -> next checkpoint -> ... -> finish."""
+    found: bool
+    legs: List[PathResult] = field(default_factory=list)
+    cost: float = 0.0
+    distance: float = 0.0
+    time: float = 0.0
+    fuel: float = 0.0
+    graph_version: int = -1    # Graph.version when planned; if it changed, replan
+
+
+@dataclass
+class KnapsackResult:
+    best_value: int
+    chosen_ids: List[int]
+    total_cost: int
+    dp_states: int = 0
+    runtime_s: float = 0.0
+
+
+@dataclass
+class RefuelPlan:
+    feasible: bool
+    purchases: List[float] = field(default_factory=list)  # fuel units bought at each stop
+    extra_time: float = 0.0
+    dp_states: int = 0
+
+
+@dataclass
+class SortStats:
+    comparisons: int = 0
+    runtime_s: float = 0.0
+===== src\core\graph.py ===== 
+"""FROZEN graph API (adjacency lists). Everyone calls the graph ONLY through these methods.
+Dynamic updates never rebuild the graph. `version` increases on every change, so planners know when to replan."""
+from typing import Dict, List, Tuple
+from .models import Vertex, Edge, Effect, EdgeStatus, VertexType
+from . import constants as K
+
+
+class Graph:
+    def __init__(self, name: str = ""):
+        self.name = name
+        self.vertices: Dict[int, Vertex] = {}
+        self.edges: Dict[int, Edge] = {}
+        self._adj: Dict[int, List[Tuple[int, int]]] = {}   # vertex id -> [(edge id, neighbour id)]
+        self._effects: Dict[int, Dict[int, Effect]] = {}   # edge id -> {effect id: Effect}
+        self.d_ref = self.t_ref = self.f_ref = 1.0          # normalization references (set by finalize)
+        self.version = 0
+        self._ratio_cache: Dict[str, float] = {}
+
+    # ---------- building ----------
+    def add_vertex(self, v: Vertex):
+        self.vertices[v.id] = v
+        self._adj.setdefault(v.id, [])
+
+    def add_edge(self, e: Edge):
+        self.edges[e.id] = e
+        self._adj.setdefault(e.from_, []).append((e.id, e.to))
+        if not e.directed:
+            self._adj.setdefault(e.to, []).append((e.id, e.from_))
+
+    def finalize(self):
+        """Compute normalization references: D_ref=max distance, T_ref=max baseTime, F_ref=max base fuel (x worst multiplier)."""
+        es = list(self.edges.values())
+        self.d_ref = max([e.distance for e in es] + [1e-9]) or 1.0
+        self.t_ref = max([e.baseTime for e in es] + [1e-9]) or 1.0
+        self.f_ref = max([e.fuelCost * K.difficulty_multiplier(e.difficulty) for e in es] + [1e-9]) or 1.0
+        self._ratio_cache.clear()
+        self.version += 1
+
+    # ---------- queries ----------
+    def neighbors(self, vid: int) -> List[Tuple[Edge, int]]:
+        """Traversable (non-Blocked) out-edges of vid as (edge, neighbour_id). Blocked edges are excluded (spec 3.1)."""
+        return [(self.edges[eid], nb) for eid, nb in self._adj.get(vid, [])
+                if self.edges[eid].status != EdgeStatus.BLOCKED]
+
+    def all_neighbors(self, vid: int) -> List[Tuple[Edge, int]]:
+        """Including Blocked edges (for drawing / generation / validation)."""
+        return [(self.edges[eid], nb) for eid, nb in self._adj.get(vid, [])]
+
+    def checkpoints_in_order(self) -> List[int]:
+        cps = [v for v in self.vertices.values() if v.checkpointOrder is not None]
+        return [v.id for v in sorted(cps, key=lambda v: v.checkpointOrder)]
+
+    def start_vertex(self) -> int:
+        return next(v.id for v in self.vertices.values() if v.type == VertexType.START)
+
+    def finish_vertex(self) -> int:
+        return next(v.id for v in self.vertices.values() if v.type == VertexType.FINISH)
+
+    def is_service_available(self, vid: int) -> bool:
+        return self.vertices[vid].active
+
+    # ---------- dynamic updates ----------
+    def _changed(self):
+        self.version += 1
+
+    def block_edge(self, eid: int):
+        self.edges[eid].status = EdgeStatus.BLOCKED; self._changed()
+
+    def unblock_edge(self, eid: int):
+        self.edges[eid].status = EdgeStatus.OPEN; self._changed()
+
+    def set_status(self, eid: int, status: EdgeStatus):
+        self.edges[eid].status = status; self._changed()
+
+    def set_station_active(self, vid: int, active: bool):
+        self.vertices[vid].active = active; self._changed()
+
+    def add_effect(self, eid: int, effect: Effect):
+        """Overlapping effects are stored independently; removing one never removes another."""
+        self._effects.setdefault(eid, {})[effect.effect_id] = effect; self._changed()
+
+    def remove_effect(self, eid: int, effect_id: int):
+        self._effects.get(eid, {}).pop(effect_id, None); self._changed()
+
+    def effects_on(self, eid: int) -> List[Effect]:
+        return list(self._effects.get(eid, {}).values())
+
+    # ---------- effective edge attributes (documented order: strictest active effect wins) ----------
+    def effective_difficulty(self, e: Edge) -> int:
+        add = max([f.value for f in self.effects_on(e.id) if f.kind == "oil"] + [0])
+        return min(5, e.difficulty + int(add))
+
+    def speed_factor(self, e: Edge) -> float:
+        caps = [f.value for f in self.effects_on(e.id) if f.kind == "speed_cap"]
+        if any(f.kind == "oil" for f in self.effects_on(e.id)):
+            caps.append(K.OIL_SPEED_FACTOR)
+        return min(caps + [1.0])                           # strictest cap
+
+    def effective_time(self, e: Edge) -> float:
+        t = e.baseTime / self.speed_factor(e)
+        return t * K.RESTRICTED_TIME_FACTOR if e.status == EdgeStatus.RESTRICTED else t
+
+    def effective_fuel(self, e: Edge, nitro: bool = False) -> float:
+        f = e.fuelCost * K.difficulty_multiplier(self.effective_difficulty(e))
+        return f * K.NITRO_FUEL_FACTOR if nitro else f
+
+    def obstacle_penalty(self, e: Edge) -> float:
+        o = 1.0 if any(f.kind == "oil" for f in self.effects_on(e.id)) else 0.0
+        if e.status == EdgeStatus.RESTRICTED:
+            o = max(o, K.RESTRICTED_OBSTACLE)
+        return o
+
+    # ---------- cost (spec 3.3) ----------
+    def edge_cost(self, e: Edge, preset: str = K.DEFAULT_PRESET) -> float:
+        """cost(e) = w_d*D + w_t*T + w_f*F + w_r*R + w_o*O, all terms normalized to ~[0,1+].
+        THIS is the only cost function. Displayed cost == optimized cost."""
+        wd, wt, wf, wr, wo = K.PRESETS[preset]
+        D = e.distance / self.d_ref
+        T = self.effective_time(e) / self.t_ref
+        F = self.effective_fuel(e) / self.f_ref
+        R = (self.effective_difficulty(e) - 1) / 4.0
+        O = self.obstacle_penalty(e)
+        return wd * D + wt * T + wf * F + wr * R + wo * O
+
+    def heuristic_ratio(self, preset: str = K.DEFAULT_PRESET) -> float:
+        """Lower bound of (edge cost / edge distance) over BASE edges (no effects, status Open).
+        A* heuristic: h(v) = ratio * euclid(v, target). Admissible if every edge distance >= straight-line distance
+        (checked by validate_geometry) because effects/restrictions only ever INCREASE cost."""
+        if preset in self._ratio_cache:
+            return self._ratio_cache[preset]
+        wd, wt, wf, wr, wo = K.PRESETS[preset]
+        best = None
+        for e in self.edges.values():
+            if e.distance <= 0:
+                continue
+            base = (wd * e.distance / self.d_ref + wt * e.baseTime / self.t_ref
+                    + wf * e.fuelCost * K.difficulty_multiplier(e.difficulty) / self.f_ref
+                    + wr * (e.difficulty - 1) / 4.0)
+            r = base / e.distance
+            best = r if best is None else min(best, r)
+        self._ratio_cache[preset] = best or 0.0
+        return self._ratio_cache[preset]
+
+    def euclid(self, a: int, b: int) -> float:
+        va, vb = self.vertices[a], self.vertices[b]
+        return ((va.x - vb.x) ** 2 + (va.y - vb.y) ** 2) ** 0.5
+
+    def validate_geometry(self) -> List[int]:
+        """Edge ids whose distance is SHORTER than straight-line (would break A* admissibility). Should be []."""
+        return [e.id for e in self.edges.values() if e.distance + 1e-9 < self.euclid(e.from_, e.to)]
+===== src\core\track_io.py ===== 
+"""FROZEN circuit JSON format. See tracks/FORMAT.md."""
+import json
+from .graph import Graph
+from .models import Vertex, Edge, VertexType, EdgeStatus
+
+
+def load_track(path: str) -> Graph:
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    g = Graph(data.get("name", path))
+    for v in data["vertices"]:
+        g.add_vertex(Vertex(id=v["id"], x=v["x"], y=v["y"], type=VertexType(v["type"]),
+                            checkpointOrder=v.get("checkpointOrder"), active=v.get("active", True)))
+    for e in data["edges"]:
+        g.add_edge(Edge(id=e["id"], from_=e["from"], to=e["to"], distance=e["distance"],
+                        baseTime=e["baseTime"], fuelCost=e["fuelCost"], difficulty=e.get("difficulty", 1),
+                        status=EdgeStatus(e.get("status", "Open")), isShortcut=e.get("isShortcut", False),
+                        directed=e.get("directed", False)))
+    g.finalize()
+    return g
+
+
+def save_track(g: Graph, path: str, extra: dict = None):
+    data = {"name": g.name,
+            "vertices": [{"id": v.id, "x": v.x, "y": v.y, "type": v.type.value,
+                          "checkpointOrder": v.checkpointOrder, "active": v.active} for v in g.vertices.values()],
+            "edges": [{"id": e.id, "from": e.from_, "to": e.to, "distance": e.distance, "baseTime": e.baseTime,
+                       "fuelCost": e.fuelCost, "difficulty": e.difficulty, "status": e.status.value,
+                       "isShortcut": e.isShortcut, "directed": e.directed} for e in g.edges.values()]}
+    if extra:
+        data.update(extra)   # e.g. "main_route": [...] for Opponent 1, "events": [...] scripted race events
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+===== src\ranking\api.py ===== 
+"""PERSON C. CONTRACT (frozen). ONE comparator for everything."""
+from typing import List
+from ..core.models import ChampionshipEntry
+from ..core.results import SortStats
+
+
+def championship_key(e: ChampionshipEntry) -> tuple:
+    """Total order (spec 4.6): more points, more wins, lower sum of positions, lower best fastest lap, lower racer id.
+    Smaller tuple = better rank."""
+    return (-e.totalPoints, -e.wins, e.sumOfFinishPositions, e.bestFastestLap, e.racerId)
+
+
+def better(a: ChampionshipEntry, b: ChampionshipEntry) -> bool:
+    return championship_key(a) < championship_key(b)
+
+
+def merge_sort(entries: List[ChampionshipEntry], stats: SortStats = None) -> List[ChampionshipEntry]: raise NotImplementedError
+def quick_sort(entries: List[ChampionshipEntry], stats: SortStats = None) -> List[ChampionshipEntry]: raise NotImplementedError
+def heap_sort(entries: List[ChampionshipEntry], stats: SortStats = None) -> List[ChampionshipEntry]: raise NotImplementedError
+def top_k(entries: List[ChampionshipEntry], k: int, stats: SortStats = None) -> List[ChampionshipEntry]: raise NotImplementedError
+===== src\game\api.py ===== 
+"""PERSON C. CONTRACT (frozen)."""
+from ..core.graph import Graph
+
+
+class RaceEngine:
+    """Owns Racer list, clock and the main loop. Calls routing.api.plan_route (A), EventManager.advance_to (B),
+    planning.api.refuel_plan (B). Replans a racer when EventManager reports applied events or graph.version changed."""
+    def __init__(self, graph: Graph, racers: list, events, preset: str = "Balanced"): raise NotImplementedError
+    def step(self, dt: float) -> None: raise NotImplementedError
+    def is_finished(self) -> bool: raise NotImplementedError
+    def results(self, race_id: int) -> list: raise NotImplementedError   # list[RaceResult]
+
+
+def award_points(results: list) -> list:
+    """Apply K.POINTS_TABLE and K.FASTEST_LAP_BONUS; DNF / time-limit unfinished get 0."""
+    raise NotImplementedError
+===== src\game\opponents.py ===== 
+"""PERSON C. Opponent 1 fixed route (+fixed detour), 2 shortcut-first (fallback main route), 3 min total distance.
+All deterministic; same recovery policy as the human (K.RECOVERY_MAX_WAIT)."""
+===== src\routing\api.py ===== 
+"""PERSON A owns this folder. CONTRACT (frozen): these signatures are what Person C and Person B call.
+All functions use Graph.neighbors() and Graph.edge_cost() only. Return PathResult / RoutePlan from core.results."""
+from ..core.graph import Graph
+from ..core.results import PathResult, RoutePlan
+from ..core import constants as K
+from .bfs import bfs_path, reachable_from, bfs_order   # implemented in bfs.py
+from .dijkstra import dijkstra               # implemented in dijkstra.py
+from .astar import astar                     # implemented in astar.py
+from .dfs import dfs_analysis, dfs_order, alternative_routes, path_cost   # implemented in dfs.py
+from .planner import plan_route, route_vertices, route_edges, is_stale   # implemented in planner.py
+===== src\routing\planner.py ===== 
+from ..core.results import RoutePlan
+from ..core import constants as K
+from .astar import astar
+from .dijkstra import dijkstra
+from .bfs import bfs_path
+
+_ALGOS = {"astar": astar, "dijkstra": dijkstra}
+
+
+def plan_route(g, current_vertex, remaining_checkpoints, finish, preset=K.DEFAULT_PRESET, algo="astar"):
+    """Ordered route: current -> cp1 -> cp2 -> ... -> finish. NEVER skips or reorders a checkpoint.
+    remaining_checkpoints: vertex ids still to visit, in required order (repeat ids for extra laps).
+    found=False if ANY leg is unreachable (legs holds what was planned, last entry is the failed leg).
+    plan.graph_version = g.version at planning time; use is_stale(plan, g) to know when to replan."""
+    if algo == "bfs":
+        search = lambda graph, s, t, p: bfs_path(graph, s, t)
+    elif algo in _ALGOS:
+        search = lambda graph, s, t, p: _ALGOS[algo](graph, s, t, p)
+    else:
+        raise ValueError("unknown algo: %r (use 'astar', 'dijkstra' or 'bfs')" % (algo,))
+    plan = RoutePlan(found=True, graph_version=g.version)
+    stops = list(remaining_checkpoints) + [finish]
+    here = current_vertex
+    for nxt in stops:
+        leg = search(g, here, nxt, preset)
+        plan.legs.append(leg)
+        if not leg.found:
+            plan.found = False
+            return plan
+        plan.cost += leg.cost
+        plan.distance += leg.distance
+        plan.time += leg.time
+        plan.fuel += leg.fuel
+        here = nxt
+    return plan
+
+
+def route_vertices(plan):
+    """Flat vertex list of the whole plan (leg joints appear once)."""
+    out = []
+    for leg in plan.legs:
+        if not leg.found:
+            break
+        out.extend(leg.vertices if not out else leg.vertices[1:])
+    return out
+
+
+def route_edges(plan):
+    """Flat edge-id list of the whole plan."""
+    out = []
+    for leg in plan.legs:
+        if leg.found:
+            out.extend(leg.edges)
+    return out
+
+
+def is_stale(plan, g):
+    """True if the graph changed since planning (block, unblock, effect, station change) -> replan."""
+    return plan.graph_version != g.version
+===== src\events\api.py ===== 
+"""PERSON B. CONTRACT (frozen). Min-heap keyed by Event.key() = (triggerTime, priority, insertionSequence); lazy deletion.
+EventQueue: push, pop (skips cancelled), peek, cancel(event_id), len(), counters heap_ops/compares/swaps/lazy_dropped.
+EventManager(graph): schedule(etype, trigger_time, target, duration=None) -> eventId;
+                     advance_to(t) -> list of applied Events (empty list = no graph change = no replanning);
+                     extras: cancel(event_id), notify_collected(vertex_id), log (list[str]) for the racing screen."""
+from .queue import EventQueue
+from .manager import EventManager
+===== src\events\manager.py ===== 
+"""EventManager: schedules events, applies them to the Graph (only through Graph's update methods), expires them.
+Effect rules: blocked if ANY blockage / shortcut closure is active; oil = strongest (Graph takes max); speed = strictest cap
+(Graph takes min); a station is off if ANY off-effect is active, else on if any on-effect is active, else its base state.
+Each effect keeps its own id, so expiry of one never removes another."""
+from ..core import constants as K
+from ..core.models import Event, EventType, Effect, EdgeStatus, VertexType
+from .queue import EventQueue
+
+_EDGE_TYPES = (EventType.ROAD_BLOCKAGE, EventType.SHORTCUT_TOGGLE, EventType.OIL_SPILL, EventType.SPEED_RESTRICTION)
+
+
+class EventManager:
+    def __init__(self, graph):
+        self.g = graph
+        self.queue = EventQueue()
+        self.now = 0.0
+        self.log = []                 # list[str], newest last (shown on the racing screen)
+        self._next_id = 1
+        self._seq = 0
+        self._expiry_of = {}          # expiry event id -> origin event id
+        self._applied = {}            # origin event id -> record of the live effect
+        self._blocks = {}             # edge id -> set of origin ids holding it blocked
+        self._prior = {}              # edge id -> status it had before WE blocked it (restored when the last block ends)
+        self._sc_close = {}           # shortcut edge id -> origin id of its active closure
+        self._off, self._on, self._base = {}, {}, {}
+
+    # ---------- scheduling ----------
+    def _new(self, etype, t, target, duration):
+        e = Event(self._next_id, etype, t, K.EVENT_PRIORITY[etype.value], self._seq, target, duration)
+        self._next_id += 1
+        self._seq += 1
+        return e
+
+    def _validate(self, etype, t, target):
+        if t < self.now:
+            raise ValueError("trigger time %.2f is in the past (now %.2f)" % (t, self.now))
+        g = self.g
+        if etype in _EDGE_TYPES:
+            if target not in g.edges:
+                raise ValueError("edge %r does not exist" % (target,))
+            if etype == EventType.SHORTCUT_TOGGLE and not g.edges[target].isShortcut:
+                raise ValueError("edge %r is not a shortcut" % (target,))
+        else:
+            if target not in g.vertices:
+                raise ValueError("vertex %r does not exist" % (target,))
+            want = VertexType.FUEL_STATION if etype == EventType.STATION_AVAILABILITY else VertexType.NITRO_PICKUP
+            if g.vertices[target].type != want:
+                raise ValueError("vertex %r is not a %s" % (target, want.value))
+
+    def schedule(self, etype, trigger_time, target, duration=None):
+        """duration None = default from K.EVENT_DURATION (None there = until reversed); float('inf') = never expires."""
+        etype = EventType(etype)
+        self._validate(etype, trigger_time, target)
+        if duration is None:
+            duration = K.EVENT_DURATION[etype.value]
+        if duration is not None and duration < 0:
+            raise ValueError("duration must be >= 0")
+        e = self._new(etype, trigger_time, target, duration)
+        self.queue.push(e)
+        return e.eventId
+
+    def cancel(self, event_id):
+        """Pending event: lazy-delete it. Already applied: undo its effect now (and cancel its expiry)."""
+        if self.queue.cancel(event_id):
+            return True
+        return self._remove(event_id)
+
+    def notify_collected(self, vid):
+        """Race engine calls this when a booster pickup is taken: its temporary activation ends."""
+        for origin in [o for o, r in self._applied.items() if r["kind"] == "on" and r["target"] == vid]:
+            self._remove(origin)
+
+    # ---------- running ----------
+    def advance_to(self, t):
+        """Apply ALL events with triggerTime <= t in heap order. Returns the Events that changed the graph."""
+        applied = []
+        while len(self.queue) > 0 and self.queue.peek().triggerTime <= t:
+            e = self.queue.pop()
+            self.now = max(self.now, e.triggerTime)
+            if self._apply(e):
+                applied.append(e)
+        self.now = max(self.now, t)
+        return applied
+
+    def _expiry(self, origin, e):
+        if e.duration is None or e.duration == float("inf"):
+            return
+        x = self._new(e.type, e.triggerTime + e.duration, e.targetEdgeOrVertex, None)
+        self.queue.push(x)
+        self._expiry_of[x.eventId] = origin
+        self._applied[origin]["expiry"] = x.eventId
+
+    def _say(self, e, what):
+        self.log.append("t=%.1f %s %s target=%d" % (e.triggerTime, e.type.value, what, e.targetEdgeOrVertex))
+
+    def _apply(self, e):
+        if e.eventId in self._expiry_of:
+            ok = self._remove(self._expiry_of.pop(e.eventId), expired=True)
+            if ok:
+                self._say(e, "expired")
+            return ok
+        g, t, tg, i = self.g, e.type, e.targetEdgeOrVertex, e.eventId
+        if t == EventType.ROAD_BLOCKAGE:
+            self._applied[i] = {"kind": "block", "target": tg}
+            self._blocks.setdefault(tg, set()).add(i)
+            self._sync_edge(tg)
+        elif t == EventType.SHORTCUT_TOGGLE:
+            if tg in self._sc_close:                      # reverses an earlier closure
+                self._remove(self._sc_close[tg])
+                self._say(e, "reopened")
+                return True
+            self._applied[i] = {"kind": "block", "target": tg, "sc": True}
+            self._blocks.setdefault(tg, set()).add(i)
+            self._sc_close[tg] = i
+            self._sync_edge(tg)
+        elif t == EventType.OIL_SPILL:
+            self._applied[i] = {"kind": "effect", "target": tg}
+            g.add_effect(tg, Effect(i, "oil", K.OIL_DIFFICULTY_ADD))
+        elif t == EventType.SPEED_RESTRICTION:
+            self._applied[i] = {"kind": "effect", "target": tg}
+            g.add_effect(tg, Effect(i, "speed_cap", K.SPEED_RESTRICTION_FACTOR))
+        else:                                              # station availability / nitro booster
+            self._base.setdefault(tg, g.vertices[tg].active)
+            to_off = (t == EventType.STATION_AVAILABILITY and g.vertices[tg].active)
+            self._applied[i] = {"kind": "off" if to_off else "on", "target": tg}
+            (self._off if to_off else self._on).setdefault(tg, set()).add(i)
+            self._sync_vertex(tg)
+        self._expiry(i, e)
+        self._say(e, "applied")
+        return True
+
+    def _remove(self, origin, expired=False):
+        r = self._applied.pop(origin, None)
+        if r is None:
+            return False
+        tg, k = r["target"], r["kind"]
+        if "expiry" in r and not expired:
+            self.queue.cancel(r["expiry"])
+        if k == "block":
+            self._blocks[tg].discard(origin)
+            if r.get("sc"):
+                self._sc_close.pop(tg, None)
+            self._sync_edge(tg)
+        elif k == "effect":
+            self.g.remove_effect(tg, origin)
+        else:
+            (self._off if k == "off" else self._on)[tg].discard(origin)
+            self._sync_vertex(tg)
+        return True
+
+    def _sync_edge(self, eid):
+        edge, held = self.g.edges[eid], bool(self._blocks.get(eid))
+        if held and edge.status != EdgeStatus.BLOCKED:
+            self._prior[eid] = edge.status               # remembered once; overlapping blockages share it
+            self.g.block_edge(eid)
+        elif not held and eid in self._prior:
+            prior = self._prior.pop(eid)
+            if edge.status == EdgeStatus.BLOCKED:
+                self.g.set_status(eid, prior)            # RESTRICTED stays RESTRICTED (unblock_edge would force OPEN)
+
+    def _sync_vertex(self, vid):
+        want = self._base[vid]
+        if self._off.get(vid):
+            want = False
+        elif self._on.get(vid):
+            want = True
+        if self.g.vertices[vid].active != want:
+            self.g.set_station_active(vid, want)
+===== src\planning\api.py ===== 
+"""PERSON B owns planning/, events/, generation/. CONTRACT (frozen): signatures below are what others call.
+Implementations live in knapsack.py, refuel.py and recommend.py (optional trailing arguments only)."""
+from .knapsack import knapsack_dp, greedy_select, knapsack_bruteforce      # (costs, benefits, budget) -> KnapsackResult
+from .refuel import refuel_plan             # (need, station_available, capacity, start_fuel) -> RefuelPlan
+from .recommend import recommend_pickups    # (g, route_plan, racer, preset) -> list of vertex ids
+===== src\gui\README.md ===== 
+Screen ownership (one file per screen):
+- main_menu.py, dashboard.py, racing_screen.py, lab.py (screen that hosts panels) .... Person C
+- route_planner.py (Route Planner screen), lab_a.py (BFS/DFS/Dijkstra/A* panels) ..... Person A
+    helpers by A: route_view.py (decisions, no pygame), lab_trace.py (step replay, no pygame),
+                  graph_draw.py (pygame drawing helpers), demo_a.py (stand-alone demo)
+- racing_overlays.py (fuel/nitro/event log drawn on the racing screen), lab_b.py ... Person B
+- lab_c.py (sorting / top-k panels) ............................................... Person C
+lab.py imports the three lab_*.py modules; that import list is the only shared edit (Person C owns the file).
+
+Person A demo (no other screens needed):   python -m src.gui.demo_a
+Lab host contract (Person C): panel = PanelClass(); panel.reset(graph); panel.step(); panel.draw(surface, (x, y, w, h));
+panel.counters() -> dict; panel.finished -> bool; panel.rewind().   Screens: on_enter(app, graph=...) or app.graph;
+handle_event returns the NAME of the next screen or None.
+===== src\gui\base.py ===== 
+"""FROZEN GUI pattern. Each screen is a class in its OWN file, so GUI work never conflicts.
+Navigation: a screen returns the NAME of the next screen from handle_event/update, or None to stay."""
+
+
+class Screen:
+    name = "base"
+    def on_enter(self, app, **kwargs): pass
+    def handle_event(self, event): return None
+    def update(self, dt): return None
+    def draw(self, surface): pass
+
+
+class LabPanel:
+    """Algorithm Lab panel. Each person writes panels for THEIR algorithms in gui/lab_<a|b|c>.py.
+    Must call the same functions as gameplay (e.g. routing.api.dijkstra), never a copy."""
+    title = "panel"
+    def reset(self, graph): pass
+    def step(self): pass            # advance visualization one step
+    def counters(self) -> dict: return {}
+    def draw(self, surface, rect): pass
