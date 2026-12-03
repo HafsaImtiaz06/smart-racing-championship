@@ -1,36 +1,15 @@
-# Experiments (Person A: Exp 1 BFS/DFS, Exp 2 Dijkstra/A*)
+# Experiments and reproducibility
 
-Run from the project root (the folder with `src` and `tests`), inside your Python environment:
+Run from the project root using the Python environment from `requirements.txt`. Python studies use fixed seeds and keep graph/item generation outside timed calls; correctness checks are reported separately. Each report records its environment, input sizes, method, metrics, interpretation and limitations.
 
-    python experiments/exp1_bfs_dfs.py
-    python experiments/exp2_dijkstra_astar.py
+| Study | Run | Main outputs |
+|---|---|---|
+| 1 - BFS/DFS | `python experiments/exp1_bfs_dfs.py` | `exp1_raw.csv`, summary, verification, chart and report |
+| 2 - Dijkstra/A* | `python experiments/exp2_dijkstra_astar.py` | `exp2_raw.csv`, summary, admissibility stress data, chart and report |
+| 3 - DP/Greedy | Existing C++ harness `experiments/exp3.cpp`, C++17 `-O2` | `exp3_raw.txt`, `exp3_report.md` |
+| 4 - Event heap | Existing C++ harness `experiments/exp4.cpp`, C++17 `-O2` | `exp4_raw.txt`, `exp4_report.md` |
+| 5 - Sorting/top-k | `python experiments/exp5_sorting.py` | `exp5_raw.csv`, summary, top-k data, charts and report |
 
-Add `--quick` first to check that everything works in a few seconds. Add `--seed N` to try another random graph set.
-Results are written to `experiments/results/`. Commit that folder: the spec asks for the raw measurements.
+Add `--quick` to the Python experiments for a brief smoke run. The recorded Experiment 3/4 raw files include five fixed seeds. Experiment 3 averages five DP/greedy calls per item set and verifies 1,000 small cases per seed against exhaustive search. Experiment 4 uses timestamps from `[0,10)` to create ties, verifies heap order and reports cancellation/expiration counts.
 
-Use the same machine, the same Python and the same power settings for both experiments, close other heavy programs, and
-plug in the laptop. Run each experiment once for the report (do not pick the best run).
-
-| File | Content |
-|---|---|
-| exp1_raw.csv, exp2_raw.csv | every timed call (raw measurements) |
-| exp1_summary.csv, exp2_summary.csv | mean, median, standard deviation, counters |
-| exp1_verification.csv | correctness checks (BFS minimum edges, DFS components and cycle flag) |
-| exp2_admissibility.csv | stress test with A* conditions broken on purpose |
-| exp1_runtime.png, exp2_expanded.png | charts |
-| exp1_report.md, exp2_report.md | draft report sheets with objective, environment, inputs, procedure, metrics, tables |
-
-The `*_report.md` sheets are auto-filled except for **Interpretation** and **Conclusion**. Write those yourself from your
-own numbers (the sheets list the questions to answer), then copy the sheets into the report. Keep theoretical complexity
-(O(V+E), O((V+E) log V)) separate from measured runtime, and do not infer a complexity class from a single timing.
-
-Exp 2 also picks up every `tracks/circuit*.json`, so rerun it after Person B and Person C add their circuits.
-
-## Challenge 2 (multi-objective route planning)
-
-    python experiments/challenge2_presets.py            (add --quick for a fast check)
-
-Writes `challenge2_*.csv`, `challenge2_weights.png` and a draft sheet `challenge2_report.md` with: what each preset chooses
-on a whole lap, the cost of every preset's route under every other preset's weights, a weight sweep, a Pareto analysis of one
-leg (complete enumeration of its simple routes) and the effect of the normalization constant. Write the explanation of the
-limitations of one weighted scalar cost yourself from these tables (the sheet lists the points to cover).
+Challenge studies are in `challenge2_presets.py` and `challenge3_live_topk.py`. Their raw tables, charts and reports are also in `results/`.

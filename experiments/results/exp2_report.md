@@ -69,15 +69,15 @@ On every graph where the A* condition holds (no road shorter than the straight l
 
 Stress test (conditions broken on purpose): 124 of the roads are shorter than the straight line. A* returned a more expensive path than Dijkstra on 15 of 40 queries (worst ratio 1.069). Details: exp2_admissibility.csv.
 
-## Interpretation (WRITE THIS YOURSELF after reading your own numbers)
-- When does A* expand fewer vertices, and by how much as V grows? When equal or more (look at the last column)?
-- Is A*'s lower expansion count also a lower runtime? The heuristic costs time per vertex; compare ms with expanded.
-- How do the preset and the density change the benefit? (the heuristic ratio is a lower bound, so a weak bound helps little)
-- What happened in the stress test, and why does it show that admissibility matters?
+## Interpretation
+
+On every graph satisfying the geometry condition, A* and Dijkstra returned equal optimal costs. A* often expanded fewer vertices, with larger reductions on denser grids. Fewer expansions did not guarantee lower runtime: on a sparse 100-vertex graph A* expanded fewer vertices but averaged 0.722 ms vs Dijkstra at 0.704 ms. When geometry was deliberately violated, A* returned a more expensive route on 15 of 40 queries, with a worst ratio of 1.069; this illustrates why an admissible heuristic is a correctness requirement.
 
 ## Limitations
 - One machine and interpreter, synthetic grids, a small number of real circuits.
 - Expanded counts depend on tie-breaking (insertion order) when costs are equal.
 - Costs are random within the stated ranges, so another seed gives different numbers.
 
-## Conclusion (write after the interpretation)
+## Conclusion
+
+With an admissible heuristic, the implementation preserved optimal route cost while reducing expansions on many tested queries. The stress test shows why admissibility is a correctness condition, not merely a performance preference. A* does not always expand fewer nodes or run faster than Dijkstra.

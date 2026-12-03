@@ -1,0 +1,1077 @@
+{
+ "name": "Circuit 3 - Alpine Ring",
+ "vertices": [
+  {
+   "id": 0,
+   "x": 300,
+   "y": 640,
+   "type": "Start",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "Start"
+  },
+  {
+   "id": 1,
+   "x": 200,
+   "y": 600,
+   "type": "Finish",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "Finish"
+  },
+  {
+   "id": 2,
+   "x": 400,
+   "y": 650,
+   "type": "Checkpoint",
+   "checkpointOrder": 1,
+   "active": true,
+   "name": "CP1"
+  },
+  {
+   "id": 3,
+   "x": 520,
+   "y": 660,
+   "type": "FuelStation",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "FuelA"
+  },
+  {
+   "id": 4,
+   "x": 650,
+   "y": 640,
+   "type": "Checkpoint",
+   "checkpointOrder": 2,
+   "active": true,
+   "name": "CP2"
+  },
+  {
+   "id": 5,
+   "x": 770,
+   "y": 600,
+   "type": "Intersection",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "R1"
+  },
+  {
+   "id": 6,
+   "x": 880,
+   "y": 540,
+   "type": "Checkpoint",
+   "checkpointOrder": 3,
+   "active": true,
+   "name": "CP3"
+  },
+  {
+   "id": 7,
+   "x": 960,
+   "y": 450,
+   "type": "NitroPickup",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "NitroA"
+  },
+  {
+   "id": 8,
+   "x": 990,
+   "y": 340,
+   "type": "Checkpoint",
+   "checkpointOrder": 4,
+   "active": true,
+   "name": "CP4"
+  },
+  {
+   "id": 9,
+   "x": 960,
+   "y": 230,
+   "type": "FuelStation",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "FuelB"
+  },
+  {
+   "id": 10,
+   "x": 880,
+   "y": 130,
+   "type": "Checkpoint",
+   "checkpointOrder": 5,
+   "active": true,
+   "name": "CP5"
+  },
+  {
+   "id": 11,
+   "x": 760,
+   "y": 70,
+   "type": "Intersection",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "R2"
+  },
+  {
+   "id": 12,
+   "x": 630,
+   "y": 40,
+   "type": "Checkpoint",
+   "checkpointOrder": 6,
+   "active": true,
+   "name": "CP6"
+  },
+  {
+   "id": 13,
+   "x": 500,
+   "y": 60,
+   "type": "FuelStation",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "FuelC"
+  },
+  {
+   "id": 14,
+   "x": 370,
+   "y": 50,
+   "type": "Checkpoint",
+   "checkpointOrder": 7,
+   "active": true,
+   "name": "CP7"
+  },
+  {
+   "id": 15,
+   "x": 240,
+   "y": 90,
+   "type": "NitroPickup",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "NitroB"
+  },
+  {
+   "id": 16,
+   "x": 130,
+   "y": 170,
+   "type": "Checkpoint",
+   "checkpointOrder": 8,
+   "active": true,
+   "name": "CP8"
+  },
+  {
+   "id": 17,
+   "x": 60,
+   "y": 280,
+   "type": "Intersection",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "R3"
+  },
+  {
+   "id": 18,
+   "x": 60,
+   "y": 400,
+   "type": "Checkpoint",
+   "checkpointOrder": 9,
+   "active": true,
+   "name": "CP9"
+  },
+  {
+   "id": 19,
+   "x": 90,
+   "y": 490,
+   "type": "FuelStation",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "FuelD"
+  },
+  {
+   "id": 20,
+   "x": 130,
+   "y": 560,
+   "type": "Checkpoint",
+   "checkpointOrder": 10,
+   "active": true,
+   "name": "CP10"
+  },
+  {
+   "id": 21,
+   "x": 760,
+   "y": 340,
+   "type": "Intersection",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "J1"
+  },
+  {
+   "id": 22,
+   "x": 690,
+   "y": 446,
+   "type": "Intersection",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "J2"
+  },
+  {
+   "id": 23,
+   "x": 520,
+   "y": 490,
+   "type": "Intersection",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "J3"
+  },
+  {
+   "id": 24,
+   "x": 350,
+   "y": 446,
+   "type": "Intersection",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "J4"
+  },
+  {
+   "id": 25,
+   "x": 280,
+   "y": 340,
+   "type": "Intersection",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "J5"
+  },
+  {
+   "id": 26,
+   "x": 350,
+   "y": 234,
+   "type": "Intersection",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "J6"
+  },
+  {
+   "id": 27,
+   "x": 520,
+   "y": 190,
+   "type": "Intersection",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "J7"
+  },
+  {
+   "id": 28,
+   "x": 690,
+   "y": 234,
+   "type": "NitroPickup",
+   "checkpointOrder": null,
+   "active": false,
+   "name": "NitroC"
+  },
+  {
+   "id": 29,
+   "x": 520,
+   "y": 340,
+   "type": "FuelStation",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "Hub"
+  },
+  {
+   "id": 30,
+   "x": 640,
+   "y": 150,
+   "type": "DeadEnd",
+   "checkpointOrder": null,
+   "active": true,
+   "name": "DeadEnd1"
+  }
+ ],
+ "edges": [
+  {
+   "id": 0,
+   "from": 0,
+   "to": 2,
+   "distance": 105.6,
+   "baseTime": 2.35,
+   "fuelCost": 5.81,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 1,
+   "from": 2,
+   "to": 3,
+   "distance": 132.5,
+   "baseTime": 2.94,
+   "fuelCost": 7.29,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 2,
+   "from": 3,
+   "to": 4,
+   "distance": 151.3,
+   "baseTime": 3.36,
+   "fuelCost": 8.32,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 3,
+   "from": 4,
+   "to": 5,
+   "distance": 136.0,
+   "baseTime": 3.02,
+   "fuelCost": 7.48,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 4,
+   "from": 5,
+   "to": 6,
+   "distance": 141.0,
+   "baseTime": 3.13,
+   "fuelCost": 7.75,
+   "difficulty": 3,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 5,
+   "from": 6,
+   "to": 7,
+   "distance": 126.5,
+   "baseTime": 2.81,
+   "fuelCost": 6.96,
+   "difficulty": 3,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 6,
+   "from": 7,
+   "to": 8,
+   "distance": 125.5,
+   "baseTime": 2.79,
+   "fuelCost": 6.9,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 7,
+   "from": 8,
+   "to": 9,
+   "distance": 131.2,
+   "baseTime": 2.92,
+   "fuelCost": 7.22,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 8,
+   "from": 9,
+   "to": 10,
+   "distance": 137.7,
+   "baseTime": 3.06,
+   "fuelCost": 7.57,
+   "difficulty": 3,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 9,
+   "from": 10,
+   "to": 11,
+   "distance": 151.0,
+   "baseTime": 3.36,
+   "fuelCost": 8.3,
+   "difficulty": 3,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 10,
+   "from": 11,
+   "to": 12,
+   "distance": 140.1,
+   "baseTime": 3.11,
+   "fuelCost": 7.71,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 11,
+   "from": 12,
+   "to": 13,
+   "distance": 144.7,
+   "baseTime": 3.22,
+   "fuelCost": 7.96,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 12,
+   "from": 13,
+   "to": 14,
+   "distance": 150.0,
+   "baseTime": 3.33,
+   "fuelCost": 8.25,
+   "difficulty": 3,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 13,
+   "from": 14,
+   "to": 15,
+   "distance": 146.3,
+   "baseTime": 3.25,
+   "fuelCost": 8.05,
+   "difficulty": 3,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 14,
+   "from": 15,
+   "to": 16,
+   "distance": 153.1,
+   "baseTime": 3.4,
+   "fuelCost": 8.42,
+   "difficulty": 3,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 15,
+   "from": 16,
+   "to": 17,
+   "distance": 137.0,
+   "baseTime": 3.04,
+   "fuelCost": 7.54,
+   "difficulty": 3,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 16,
+   "from": 17,
+   "to": 18,
+   "distance": 132.0,
+   "baseTime": 2.93,
+   "fuelCost": 7.26,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 17,
+   "from": 18,
+   "to": 19,
+   "distance": 109.1,
+   "baseTime": 2.42,
+   "fuelCost": 6.0,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 18,
+   "from": 19,
+   "to": 20,
+   "distance": 86.7,
+   "baseTime": 1.93,
+   "fuelCost": 4.77,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 19,
+   "from": 20,
+   "to": 1,
+   "distance": 90.8,
+   "baseTime": 2.02,
+   "fuelCost": 4.99,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 20,
+   "from": 1,
+   "to": 0,
+   "distance": 113.1,
+   "baseTime": 2.51,
+   "fuelCost": 6.22,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 21,
+   "from": 21,
+   "to": 22,
+   "distance": 133.4,
+   "baseTime": 4.17,
+   "fuelCost": 5.6,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 22,
+   "from": 22,
+   "to": 23,
+   "distance": 193.2,
+   "baseTime": 6.04,
+   "fuelCost": 8.11,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 23,
+   "from": 23,
+   "to": 24,
+   "distance": 202.0,
+   "baseTime": 6.31,
+   "fuelCost": 8.48,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 24,
+   "from": 24,
+   "to": 25,
+   "distance": 136.6,
+   "baseTime": 4.27,
+   "fuelCost": 5.74,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 25,
+   "from": 25,
+   "to": 26,
+   "distance": 143.0,
+   "baseTime": 4.47,
+   "fuelCost": 6.01,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 26,
+   "from": 26,
+   "to": 27,
+   "distance": 184.4,
+   "baseTime": 5.76,
+   "fuelCost": 7.74,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 27,
+   "from": 27,
+   "to": 28,
+   "distance": 193.2,
+   "baseTime": 6.04,
+   "fuelCost": 8.11,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 28,
+   "from": 28,
+   "to": 21,
+   "distance": 146.1,
+   "baseTime": 4.57,
+   "fuelCost": 6.14,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 29,
+   "from": 29,
+   "to": 21,
+   "distance": 258.0,
+   "baseTime": 8.06,
+   "fuelCost": 10.84,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 30,
+   "from": 29,
+   "to": 23,
+   "distance": 168.8,
+   "baseTime": 5.28,
+   "fuelCost": 7.09,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 31,
+   "from": 29,
+   "to": 25,
+   "distance": 252.0,
+   "baseTime": 7.88,
+   "fuelCost": 10.58,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 32,
+   "from": 29,
+   "to": 27,
+   "distance": 165.0,
+   "baseTime": 5.16,
+   "fuelCost": 6.93,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 33,
+   "from": 21,
+   "to": 8,
+   "distance": 253.0,
+   "baseTime": 8.43,
+   "fuelCost": 10.12,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 34,
+   "from": 22,
+   "to": 5,
+   "distance": 199.6,
+   "baseTime": 6.65,
+   "fuelCost": 7.98,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 35,
+   "from": 23,
+   "to": 3,
+   "distance": 182.8,
+   "baseTime": 6.09,
+   "fuelCost": 7.31,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 36,
+   "from": 24,
+   "to": 2,
+   "distance": 236.3,
+   "baseTime": 7.88,
+   "fuelCost": 9.45,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 37,
+   "from": 24,
+   "to": 20,
+   "distance": 260.2,
+   "baseTime": 8.67,
+   "fuelCost": 10.41,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 38,
+   "from": 25,
+   "to": 17,
+   "distance": 250.9,
+   "baseTime": 8.36,
+   "fuelCost": 10.04,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 39,
+   "from": 26,
+   "to": 14,
+   "distance": 212.9,
+   "baseTime": 7.1,
+   "fuelCost": 8.52,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 40,
+   "from": 27,
+   "to": 13,
+   "distance": 141.4,
+   "baseTime": 4.71,
+   "fuelCost": 5.66,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 41,
+   "from": 28,
+   "to": 11,
+   "distance": 200.7,
+   "baseTime": 6.69,
+   "fuelCost": 8.03,
+   "difficulty": 1,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 42,
+   "from": 6,
+   "to": 8,
+   "distance": 274.0,
+   "baseTime": 3.91,
+   "fuelCost": 20.55,
+   "difficulty": 4,
+   "status": "Open",
+   "isShortcut": true,
+   "directed": false
+  },
+  {
+   "id": 43,
+   "from": 16,
+   "to": 18,
+   "distance": 288.5,
+   "baseTime": 4.12,
+   "fuelCost": 21.64,
+   "difficulty": 5,
+   "status": "Open",
+   "isShortcut": true,
+   "directed": true
+  },
+  {
+   "id": 44,
+   "from": 10,
+   "to": 12,
+   "distance": 318.9,
+   "baseTime": 4.56,
+   "fuelCost": 23.92,
+   "difficulty": 4,
+   "status": "Open",
+   "isShortcut": true,
+   "directed": false
+  },
+  {
+   "id": 45,
+   "from": 4,
+   "to": 6,
+   "distance": 255.9,
+   "baseTime": 9.14,
+   "fuelCost": 11.52,
+   "difficulty": 3,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 46,
+   "from": 8,
+   "to": 10,
+   "distance": 241.9,
+   "baseTime": 8.64,
+   "fuelCost": 10.89,
+   "difficulty": 3,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 47,
+   "from": 12,
+   "to": 14,
+   "distance": 265.4,
+   "baseTime": 9.48,
+   "fuelCost": 11.94,
+   "difficulty": 3,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 48,
+   "from": 18,
+   "to": 20,
+   "distance": 178.2,
+   "baseTime": 6.36,
+   "fuelCost": 8.02,
+   "difficulty": 3,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  },
+  {
+   "id": 49,
+   "from": 27,
+   "to": 30,
+   "distance": 145.5,
+   "baseTime": 6.61,
+   "fuelCost": 6.55,
+   "difficulty": 2,
+   "status": "Open",
+   "isShortcut": false,
+   "directed": false
+  }
+ ],
+ "lap_boundary": 1,
+ "laps_note": "A lap = checkpoints 1..10 in order, then crossing the Finish vertex (id 1). Later laps run Finish -> Start -> CP1.",
+ "main_route": [
+  0,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  1
+ ],
+ "fixed_detour": {
+  "0": [
+   0,
+   1,
+   20,
+   24,
+   2
+  ],
+  "1": [
+   2,
+   24,
+   23,
+   3
+  ],
+  "2": [
+   3,
+   23,
+   22,
+   5,
+   4
+  ],
+  "3": [
+   4,
+   6,
+   5
+  ],
+  "4": [
+   5,
+   4,
+   6
+  ],
+  "5": [
+   6,
+   8,
+   7
+  ],
+  "6": [
+   7,
+   6,
+   8
+  ],
+  "7": [
+   8,
+   10,
+   9
+  ],
+  "8": [
+   9,
+   8,
+   10
+  ],
+  "9": [
+   10,
+   12,
+   11
+  ],
+  "10": [
+   11,
+   10,
+   12
+  ],
+  "11": [
+   12,
+   14,
+   13
+  ],
+  "12": [
+   13,
+   12,
+   14
+  ],
+  "13": [
+   14,
+   26,
+   25,
+   17,
+   16,
+   15
+  ],
+  "14": [
+   15,
+   14,
+   26,
+   25,
+   17,
+   16
+  ],
+  "15": [
+   16,
+   18,
+   17
+  ],
+  "16": [
+   17,
+   16,
+   18
+  ],
+  "17": [
+   18,
+   20,
+   19
+  ],
+  "18": [
+   19,
+   18,
+   20
+  ],
+  "19": [
+   20,
+   24,
+   2,
+   0,
+   1
+  ],
+  "20": [
+   1,
+   20,
+   24,
+   2,
+   0
+  ]
+ },
+ "events": [
+  {
+   "type": "NITRO_BOOSTER",
+   "time": 15.0,
+   "target": 28,
+   "duration": null
+  },
+  {
+   "type": "ROAD_BLOCKAGE",
+   "time": 40.0,
+   "target": 3,
+   "duration": 60.0
+  },
+  {
+   "type": "SHORTCUT_TOGGLE",
+   "time": 55.0,
+   "target": 42,
+   "duration": null
+  },
+  {
+   "type": "OIL_SPILL",
+   "time": 70.0,
+   "target": 11,
+   "duration": null
+  },
+  {
+   "type": "SPEED_RESTRICTION",
+   "time": 85.0,
+   "target": 15,
+   "duration": null
+  },
+  {
+   "type": "STATION_AVAILABILITY",
+   "time": 100.0,
+   "target": 13,
+   "duration": null
+  },
+  {
+   "type": "SHORTCUT_TOGGLE",
+   "time": 110.0,
+   "target": 42,
+   "duration": null
+  }
+ ]
+}

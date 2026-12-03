@@ -206,7 +206,7 @@
       "x": 582,
       "y": 522,
       "type": "Checkpoint",
-      "checkpointOrder": 1,
+      "checkpointOrder": 3,
       "active": true
     },
     {
@@ -214,7 +214,7 @@
       "x": 450,
       "y": 273,
       "type": "Checkpoint",
-      "checkpointOrder": 2,
+      "checkpointOrder": 1,
       "active": true
     },
     {
@@ -222,7 +222,7 @@
       "x": 611,
       "y": 426,
       "type": "Checkpoint",
-      "checkpointOrder": 3,
+      "checkpointOrder": 2,
       "active": true
     },
     {

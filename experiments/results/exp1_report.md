@@ -83,15 +83,15 @@ Chart: exp1_runtime.png.  Raw data: exp1_raw.csv.
 ## Verification
 504 of 504 checks passed (details in exp1_verification.csv): BFS minimum edge count against a separate reference BFS, DFS components against union-find, DFS cycle flag against the edges >= vertices test.
 
-## Interpretation (WRITE THIS YOURSELF after reading your own numbers)
-- Do visited and examined counts match the theory? (visited = reachable vertices; examined = sum of degrees = 2E for two-way roads)
-- Does microseconds per (V+E) stay roughly flat as V+E grows? If yes, growth is consistent with O(V+E); one run alone does not prove it.
-- Compare BFS with DFS traversal, and traversal with the full analysis (which does extra passes).
-- Compare sparse, medium and dense at the same V.
+## Interpretation
+
+Every traversal visited all V vertices and examined 2E arcs on these connected undirected graphs. BFS normalized runtime was generally about 0.42-0.90 microseconds per (V+E); DFS and full cycle/component analysis had larger constants. Runtime increased with V and density, consistent with linear traversal work, though one seed and noisy cases do not prove a complexity bound. At V=3,136 and E=12,210, BFS averaged 9.59 ms, DFS 19.52 ms, and full DFS analysis 56.38 ms. The additional analysis makes extra passes.
 
 ## Limitations
 - One machine, one interpreter (CPython), one seed, grid-like graphs only.
 - Python timings include interpreter overhead and can vary with background load.
 - Real circuits are tiny; the large graphs are synthetic.
 
-## Conclusion (write after the interpretation)
+## Conclusion
+
+The counters and correctness checks support O(V+E) traversal on these connected synthetic networks. BFS is the direct choice for reachability and minimum-edge paths; DFS provides traversal and structural analysis.
